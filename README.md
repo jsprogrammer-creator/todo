@@ -10,13 +10,13 @@
 - Уведомления-напоминания (браузерные, пока вкладка открыта).
 - Тёмная/светлая тема.
 
-## Запуск
-```bash
+## Запуск (PowerShell)
+```powershell
 # один раз
 python -m pip install -r requirements.txt
 
 # нужен секрет для JWT
-export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+$env:JWT_SECRET = python -c "import secrets; print(secrets.token_hex(32))"
 
 python main.py   # http://localhost:8001
 ```
@@ -29,10 +29,17 @@ Env-переменные:
 
 ## Telegram-уведомления
 
-Секреты хранятся только в окружении: скопируйте `.env.example` в `.env`,
-заполните значения и перед запуском экспортируйте их в окружение. Для GitHub
-Secrets: `JWT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_SECRET`,
-`TELEGRAM_PROXY`.
+Секреты хранятся только в переменных окружения. `.env.example` содержит их
+список и примеры значений, но приложение не загружает файл `.env`
+автоматически. В PowerShell задайте нужные значения перед запуском:
+
+```powershell
+$env:TELEGRAM_BOT_TOKEN = "..."
+$env:TELEGRAM_BOT_SECRET = "..."
+```
+
+Для GitHub Secrets используйте: `JWT_SECRET`, `TELEGRAM_BOT_TOKEN`,
+`TELEGRAM_BOT_SECRET`, `TELEGRAM_PROXY`.
 
 Запустите отдельно API и бота:
 ```bash
