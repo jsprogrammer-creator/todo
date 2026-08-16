@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo</title>
+<style>
+:root {
+  --bg: #f0f2f5; --surface: #ffffff; --surface2: #f8f9fa; --text: #1a1a2e; --text2: #555;
+  --border: #e0e0e0; --accent: #6366f1; --accent2: #818cf8; --danger: #ef4444; --success: #22c55e;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06); --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+  --radius: 14px; --radius-sm: 8px; --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+  --done-bg: #ecfdf5; --done-text: #065f46;
+}
+[data-theme="dark"] {
+  --bg: #0f0f1a; --surface: #1a1a2e; --surface2: #22223a; --text: #e2e8f0; --text2: #94a3b8;
+  --border: #2d2d4a; --shadow: 0 2px 12px rgba(0,0,0,0.3); --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+  --done-bg: #0f2b1e; --done-text: #6ee7b7;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; transition: background var(--transition), color var(--transition); }
+.container { max-width:680px; margin:0 auto; padding:20px; }
+.auth-page { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+.auth-card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow-lg); padding:40px 32px; width:100%; max-width:420px; }
+.auth-card h1 { font-size:24px; text-align:center; margin-bottom:8px; }
+.auth-card .sub { text-align:center; color:var(--text2); margin-bottom:24px; font-size:14px; }
+.form-group { margin-bottom:16px; position:relative; }
+.form-group label { display:block; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; }
+.form-group input { width:100%; padding:12px 44px 12px 14px; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:15px; background:var(--surface); color:var(--text); transition:border var(--transition); }
+.form-group input:focus { outline:none; border-color:var(--accent); }
+.eye-btn { position:absolute; right:10px; top:32px; background:none; border:none; cursor:pointer; font-size:18px; color:var(--text2); padding:4px; line-height:1; }
+.btn { width:100%; padding:12px; border:none; border-radius:var(--radius-sm); font-size:15px; font-weight:600; cursor:pointer; transition:all var(--transition); }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:var(--accent2); transform:translateY(-1px); box-shadow:0 4px 12px rgba(99,102,241,0.4); }
+.btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+.link { color:var(--accent); cursor:pointer; font-size:14px; }
+.link:hover { text-decoration:underline; }
+.auth-links { text-align:center; margin-top:16px; font-size:14px; color:var(--text2); }
+.error-msg { background:#fef2f2; color:#dc2626; padding:10px 14px; border-radius:var(--radius-sm); margin-bottom:16px; font-size:14px; display:none; }
+.hidden { display:none !important; }
+.header { background:var(--surface); box-shadow:var(--shadow); padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.header h2 { font-size:18px; }
+.header-right { display:flex; align-items:center; gap:12px; }
+.theme-btn, .logout-btn { background:none; border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 12px; cursor:pointer; font-size:13px; color:var(--text); transition:all var(--transition); }
+.theme-btn:hover, .logout-btn:hover { background:var(--surface2); }
+.add-section { margin:20px 0; }
+.add-card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; }
+.add-card input, .add-card textarea { width:100%; padding:10px 12px; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:14px; background:var(--surface); color:var(--text); margin-bottom:10px; transition:border var(--transition); }
+.add-card input:focus, .add-card textarea:focus { outline:none; border-color:var(--accent); }
+.add-card textarea { resize:vertical; min-height:60px; font-family:inherit; }
+.add-row { display:flex; gap:10px; }
+.add-row .btn { width:auto; flex:1; }
+.add-row .btn-secondary { background:var(--surface2); color:var(--text); flex:0; }
+.filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.filter-btn { padding:6px 14px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--text2); cursor:pointer; font-size:13px; transition:all var(--transition); white-space:nowrap; }
+.filter-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+.filter-btn:hover:not(.active) { background:var(--surface2); }
+.task-list { display:flex; flex-direction:column; gap:8px; }
+.task-item { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; display:flex; align-items:flex-start; gap:12px; transition:all 0.4s cubic-bezier(0.4,0,0.2,1); position:relative; overflow:visible; animation:itemIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275) both; }
+@keyframes itemIn { from{opacity:0; transform:translateY(14px) scale(0.97)} to{opacity:1; transform:translateY(0) scale(1)} }
+.task-item:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+.task-item.removing { opacity:0; transform:translateX(30px) scale(0.95); transition:all 0.3s ease; overflow:hidden; }
+.task-item.done { background:var(--done-bg); opacity:0.8; }
+.task-item.done .task-title { text-decoration:line-through; color:var(--done-text); }
+.task-check { width:22px; height:22px; border-radius:50%; border:2px solid var(--border); cursor:pointer; flex-shrink:0; margin-top:2px; transition:all var(--transition); display:flex; align-items:center; justify-content:center; position:relative; }
+.task-check:hover { border-color:var(--accent); }
+.task-check.checked { background:var(--success); border-color:var(--success); }
+.task-check.checked::after { content:'\2713'; color:#fff; font-size:13px; font-weight:bold; }
+.task-check.was-checked { animation:checkPop 0.3s cubic-bezier(0.175,0.885,0.32,1.275); }
+@keyframes checkPop { 0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)} }
+.task-content { flex:1; min-width:0; }
+.task-title { font-size:15px; font-weight:600; word-break:break-word; }
+.task-desc { font-size:13px; color:var(--text2); margin-top:4px; }
+.deadline-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:3px 8px; border-radius:12px; margin-top:6px; font-weight:600; }
+.deadline-badge.soon { background:#fef2f2; color:#dc2626; }
+.deadline-badge.normal { background:#eff6ff; color:#2563eb; }
+.task-actions { display:flex; gap:6px; flex-shrink:0; }
+.task-actions button { background:none; border:none; cursor:pointer; font-size:16px; padding:4px 6px; border-radius:6px; color:var(--text2); transition:all 0.15s; }
+.task-actions button:hover { background:var(--surface2); }
+.task-actions .del-btn:hover { color:var(--danger); background:#fef2f2; }
+.edit-form { width:100%; }
+.edit-form input, .edit-form textarea { width:100%; padding:8px 10px; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:14px; background:var(--surface); color:var(--text); margin-bottom:8px; transition:border var(--transition); }
+.edit-form input:focus, .edit-form textarea:focus { outline:none; border-color:var(--accent); }
+.edit-form textarea { resize:vertical; min-height:50px; font-family:inherit; }
+.edit-row { display:flex; gap:8px; }
+.edit-row .btn { width:auto; flex:1; padding:8px 10px; font-size:13px; }
+.edit-row .btn-secondary { background:var(--surface2); color:var(--text); }
+.task-actions .bell-btn { position:relative; }
+.task-actions .bell-btn.has-notify { color:var(--accent); }
+.notify-popup { position:absolute; right:0; top:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); box-shadow:var(--shadow-lg); padding:8px; z-index:10; display:none; min-width:180px; }
+.notify-popup.open { display:block; }
+/* lift the whole card above its siblings when its popup is open —
+   .task-item's transform creates a stacking context that would otherwise
+   trap the popup behind the next card */
+.task-item:has(.notify-popup.open) { z-index:100; }
+.notify-popup select { width:100%; padding:6px; border:1px solid var(--border); border-radius:4px; margin-bottom:6px; font-size:13px; background:var(--surface); color:var(--text); }
+.notify-popup button { width:100%; padding:6px; background:var(--accent); color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:12px; font-weight:600; }
+.empty-state { text-align:center; padding:60px 20px; color:var(--text2); }
+.empty-state .icon { font-size:48px; margin-bottom:12px; opacity:0.5; }
+.note-modal { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:300; display:flex; align-items:center; justify-content:center; padding:20px; animation:fadeIn .2s ease; }
+.note-card { width:min(60vw,720px); max-height:80vh; overflow:auto; background:var(--surface); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow-lg); animation:slideUp .25s ease; }
+.note-card textarea { width:100%; min-height:180px; resize:vertical; padding:10px; border:2px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); font:inherit; }
+.note-card canvas { width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); touch-action:none; background:#fff; margin:8px 0; }
+.note-card img { max-width:100%; max-height:180px; display:block; margin:8px 0; }
+.file-btn { display:inline-block; margin:10px 0; padding:8px 12px; border-radius:var(--radius-sm); background:var(--surface2); color:var(--text); cursor:pointer; font-size:13px; font-weight:600; }
+.file-btn:hover { background:var(--border); }.file-btn input { display:none; }
+.attachment { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; margin:4px 0; border-radius:var(--radius-sm); background:var(--surface2); font-size:13px; }.attachment a { color:var(--text); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.attachment a:hover { text-decoration:underline; }.attachment button { border:0; border-radius:50%; width:24px; height:24px; flex:0 0 24px; background:transparent; color:var(--text2); cursor:pointer; font-size:16px; }.attachment button:hover { color:var(--danger); background:#fef2f2; }
+@keyframes fadeIn { from{opacity:0}to{opacity:1} } @keyframes slideUp { from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none} }
+.toast { position:fixed; bottom:24px; right:24px; padding:14px 20px; border-radius:var(--radius-sm); color:#fff; font-size:14px; z-index:200; animation:toastIn 0.3s cubic-bezier(0.175,0.885,0.32,1.275); font-weight:600; box-shadow:var(--shadow-lg); }
+.toast.error { background:var(--danger); }
+.toast.success { background:var(--success); }
+.toast.info { background:var(--accent); }
+@keyframes toastIn { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+@media(max-width:768px){
+  .container{padding:12px;max-width:100%}
+  .header{padding:0 12px}
+  .header h2{font-size:16px}
+  .header-right{gap:6px}
+  .header-right span{font-size:11px!important;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .add-row{flex-direction:column}
+  .add-card{padding:14px}
+  .add-card input,.add-card textarea{padding:10px 12px;font-size:16px}
+  .filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;-webkit-overflow-scrolling:touch;gap:4px}
+  .filter-btn{padding:6px 12px;font-size:12px;flex-shrink:0;white-space:nowrap}
+  .task-item{padding:12px}
+  .task-title{font-size:14px}
+  .task-actions{gap:2px}
+  .task-actions button{font-size:18px;padding:6px 8px}
+  .auth-card{padding:24px 20px;margin:0 12px}
+  .form-group input{font-size:16px;padding:14px 44px 14px 14px}
+  .btn{padding:14px;font-size:16px}
+  .toast{left:12px;right:12px;bottom:12px}
+  .notify-popup{position:fixed;bottom:60px;right:12px;left:12px;width:auto}
+}
+@media(max-width:380px){
+  .header-right span{display:none}
+  .filter-btn{padding:5px 8px;font-size:11px}
+  .auth-card{padding:16px 12px}
+  .auth-card h1{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>Для работы Todo включите JavaScript.</noscript>
+
+<script>
+// ---- state ----
+const state = {
+  user: JSON.parse(localStorage.getItem('todo_user') || 'null'),
+  csrf: '',
+  guestId: localStorage.getItem('todo_guest_id') || '',
+  theme: localStorage.getItem('todo_theme') || 'light',
+  tasks: [],
+  filter: 'all',
+  currentPage: 'main'
+};
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(state.guestId)) { state.guestId = crypto.randomUUID(); localStorage.setItem('todo_guest_id', state.guestId); }
+document.documentElement.dataset.theme = state.theme;
+
+// server-driven constants (min deadline floor etc.), with sensible local default
+var cfg = { min_deadline_hours: 12 };
+fetch('/api/config').then(function(r){ if (!r.ok) throw new Error(); return r.json(); }).then(function(c){
+  if (c && typeof c.min_deadline_hours === 'number' && c.min_deadline_hours > 0) cfg.min_deadline_hours = c.min_deadline_hours;
+}).catch(function(){});
+
+function saveUser(u) { state.user = u; localStorage.setItem('todo_user', JSON.stringify(u)); }
+function saveTheme(th) { state.theme = th; localStorage.setItem('todo_theme', th); document.documentElement.dataset.theme = th; }
+
+const api = async (url, opts = {}) => {
+  const headers = { 'Content-Type': 'application/json', ...opts.headers };
+  if (state.user) headers['X-CSRF-Token'] = state.csrf;
+  else headers['X-Guest-Id'] = state.guestId;
+  const res = await fetch(url, { ...opts, headers, credentials:'same-origin' });
+  let data;
+  try { data = await res.json(); } catch { throw new Error('Сервер не отвечает (' + res.status + ')'); }
+  if (!res.ok) {
+    var msg = data.detail;
+    if (Array.isArray(msg)) {
+      msg = msg.map(function(e) {
+        var loc = Array.isArray(e.loc) ? e.loc[e.loc.length - 1] : '';
+        if (e.type === 'missing' || e.msg === 'Field required') {
+          if (loc === 'title') return 'Название обязательно';
+          if (loc === 'password') return 'Пароль обязателен';
+          if (loc === 'username') return 'Юзернейм обязателен';
+          if (loc === 'task_id') return 'ID задачи обязателен';
+          return 'Заполните поле ' + loc;
+        }
+        if (e.type === 'string_too_short') {
+          if (loc === 'title') return 'Название не может быть пустым';
+          if (loc === 'password') return 'Пароль: минимум 6 символов';
+          if (loc === 'username') return 'Юзернейм: минимум 3 символа';
+          if (e.ctx && e.ctx.min_length) return 'Минимум ' + e.ctx.min_length + ' символов';
+          return e.msg || '';
+        }
+        if (e.type === 'literal_error' && loc === 'theme') return "Тема: 'light' или 'dark'";
+        return e.msg || '';
+      }).filter(function(m) { return m !== ''; });
+      msg = msg.length ? msg.join('; ') : 'Ошибка валидации';
+    }
+    var err = new Error(msg || 'Ошибка');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+};
+
+// ---- render ----
+const $ = (sel, el) => (el || document).querySelector(sel);
+const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+const escAttr = s => esc(s).replace(/"/g, '&quot;');
+
+function toast(msg, type) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || 'error'); t.textContent = msg; document.body.appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity 0.3s'; setTimeout(function(){ t.remove(); },300); },3000);
+}
+
+function renderApp() {
+  document.documentElement.dataset.theme = state.theme;
+  state.currentPage = 'main';
+  var isGuest = !state.user;
+  var userName = state.user ? state.user.username : '';
+  $('#app').innerHTML =
+    '<div class="header">' +
+      '<h2>\u{1F4CB} Todo</h2>' +
+      '<div class="header-right">' +
+        '<span style="font-size:13px;color:var(--text2)">' + (isGuest ? '\u{1F464} Гость' : esc(userName)) + '</span>' +
+        '<button class="theme-btn" onclick="toggleTheme()">' + (state.theme==='light'?'\u{1F319}':'\u2600\uFE0F') + '</button>' +
+        (isGuest ? '<button class="logout-btn" onclick="renderWelcome()">Войти</button>' : '<button class="logout-btn" onclick="renderAccount()">Аккаунт</button><button class="logout-btn" onclick="logout()">Выйти</button>') +
+      '</div>' +
+    '</div>' +
+    (isGuest ? '<div style="background:var(--accent);color:#fff;text-align:center;padding:8px;font-size:13px">Гостевой режим — дедлайны недоступны. <span class="link" style="color:#fff;text-decoration:underline" onclick="renderAuth(\'login\')">Войдите</span> для полного доступа.</div>' : '') +
+    '<div class="container">' +
+      '<div class="add-section"><div class="add-card">' +
+        '<input id="task-title" placeholder="Название задачи" maxlength="200">' +
+        '<textarea id="task-desc" placeholder="Описание (необязательно)" rows="2" maxlength="2000"></textarea>' +
+        '<div class="add-row">' +
+          (isGuest ? '<div style="font-size:12px;color:var(--text2);padding:10px 0">\u{1F4C5} Дедлайны — только после <span class="link" onclick="renderAuth(\'login\')">входа</span></div>' :
+            '<input type="datetime-local" id="task-deadline" placeholder="📅 Дедлайн (необязательно)">') +
+          '<button class="btn btn-primary" style="flex:0;padding:10px 24px" onclick="addTask()">Добавить</button>' +
+        '</div>' +
+      '</div></div>' +
+      '<div class="filters" id="filters"></div>' +
+      '<div class="task-list" id="task-list"></div>' +
+    '</div>';
+  renderFilters();
+  loadTasks();
+  if (!isGuest) setDeadlineMin();
+  if (!isGuest) startNotifyPoller();
+}
+
+function renderFilters() {
+  var f = $('#filters'); if (!f) return;
+  var items = [['all','Все'],['uncompleted','Активные'],['completed','Выполненные'],['today','Сегодня'],['1d','1 день'],['3d','3 дня'],['7d','7 дней'],['14d','14 дней'],['30d','30 дней'],['60d','60 дней']];
+  f.innerHTML = items.map(function(p){ return '<button class="filter-btn' + (state.filter===p[0]?' active':'') + '" onclick="setFilter(\'' + p[0] + '\')">' + p[1] + '</button>'; }).join('');
+}
+
+async function loadTasks() {
+  try {
+    var data = await api('/api/tasks?filter=' + state.filter + '&tz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone));
+    state.tasks = data.tasks;
+    renderTasks(data.is_guest);
+  } catch(e) { toast(e.message); if (e.status === 401) logout(); }
+}
+
+function renderTasks(isGuest) {
+  var list = $('#task-list'); if (!list) return;
+  if (!state.tasks.length) { list.innerHTML = '<div class="empty-state"><div class="icon">\u{1F4ED}</div><p>Задач пока нет</p></div>'; return; }
+  list.innerHTML = state.tasks.map(function(t){
+    var done = t.completed ? ' done' : '';
+    var checked = t.completed ? ' checked' : '';
+    var badge = t.deadline && !t.completed ? renderDeadlineBadge(t.deadline) : '';
+    var desc = t.description ? '<div class="task-desc">' + esc(t.description) + '</div>' : '';
+    var hasNotify = t.notify_count > 0 ? ' has-notify' : '';
+    return '<div class="task-item' + done + '" data-id="' + t.id + '" id="task-' + t.id + '">' +
+      '<div class="task-check' + checked + '" onclick="toggleTask(' + t.id + ')"></div>' +
+      '<div class="task-content"><div class="task-title">' + esc(t.title) + '</div>' + desc + badge + '</div>' +
+      '<div class="task-actions">' +
+        '<button class="edit-btn" onclick="startEdit(' + t.id + ')" title="Редактировать">\u270F\uFE0F</button><button onclick="openNote(' + t.id + ')" title="Заметка">📝</button>' +
+        (!isGuest && !t.completed ? '<button class="bell-btn' + hasNotify + '" onclick="event.stopPropagation();toggleNotifyPopup(event,' + t.id + ')" title="Уведомления">\u{1F514}</button><div class="notify-popup" id="notify-' + t.id + '"></div>' : '') +
+        '<button class="del-btn" onclick="deleteTask(' + t.id + ')" title="Удалить">\u2715</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+function renderDeadlineBadge(dl) {
+  var d = new Date(dl + 'Z'), diff = d - new Date(); // server stores UTC-naive; parse as UTC
+  var cls = diff < 24*3600*1000 ? 'soon' : 'normal';
+  var str = d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}) + ' ' + d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  return '<span class="deadline-badge ' + cls + '">\u23F0 ' + str + '</span>';
+}
+
+// ---- notes ----
+async function openNote(id) {
+  var modal = document.createElement('div'); modal.className = 'note-modal';
+  modal.innerHTML = '<div class="note-card"><h3>Заметка</h3><textarea id="note-text" placeholder="Текст заметки"></textarea><label class="file-btn">📎 Прикрепить файлы<input id="note-files" type="file" multiple onchange="uploadAttachments(' + id + ')"></label><div id="attachment-list"></div><div><button class="btn btn-secondary" style="width:auto;padding:8px 12px" onclick="clearDrawing()">Очистить рисунок</button></div><canvas id="note-canvas" width="900" height="420"></canvas><div class="edit-row"><button class="btn btn-primary" onclick="saveNote(' + id + ')">Сохранить</button><button class="btn btn-secondary" onclick="closeNote()">Закрыть</button></div></div>';
+  modal.id = 'note-modal'; document.body.appendChild(modal);
+  var canvas = document.getElementById('note-canvas'), ctx = canvas.getContext('2d'), drawing = false;
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
+  function point(e) { var r = canvas.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; return [(p.clientX-r.left)*canvas.width/r.width, (p.clientY-r.top)*canvas.height/r.height]; }
+  function draw(e) { if (!drawing) return; var p = point(e); ctx.lineTo(p[0],p[1]); ctx.stroke(); }
+  canvas.onpointerdown = function(e){ drawing=true; var p=point(e); ctx.beginPath(); ctx.moveTo(p[0],p[1]); canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointermove = draw; canvas.onpointerup = function(){ drawing=false; };
+  try { var data = await api('/api/tasks/' + id + '/note'); document.getElementById('note-text').value = data.note || ''; if (data.drawing) { var img = new Image(); img.onload = function(){ ctx.drawImage(img,0,0,canvas.width,canvas.height); }; img.src = data.drawing; } renderAttachments(id); } catch(e) { toast(e.message); }
+}
+async function renderAttachments(taskId) { try { var data=await api('/api/tasks/'+taskId+'/attachments'), el=document.getElementById('attachment-list'); if (el) { el.replaceChildren(); data.attachments.forEach(function(a){ var row=document.createElement('div'), link=document.createElement('a'), del=document.createElement('button'); row.className='attachment'; link.href='#'; link.textContent='📄 '+a.filename; link.addEventListener('click',function(e){ e.preventDefault(); downloadAttachment(a.id,a.filename); }); del.title='Удалить файл'; del.textContent='×'; del.addEventListener('click',function(){ deleteAttachment(taskId,a.id); }); row.append(link,del); el.appendChild(row); }); } } catch(e) { toast(e.message); } }
+async function downloadAttachment(id, filename) { try { var headers={}; if(!state.user) headers['X-Guest-Id']=state.guestId; var res=await fetch('/api/attachments/'+id,{headers:headers,credentials:'same-origin'}); if(!res.ok) throw new Error('Не удалось открыть файл'); var blob=await res.blob(); if (blob.type === 'image/png' || blob.type === 'image/jpeg' || blob.type === 'image/gif' || blob.type === 'image/webp' || blob.type === 'image/bmp') { var url=URL.createObjectURL(blob); window.open(url, '_blank'); setTimeout(function(){URL.revokeObjectURL(url);},60000); } else { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},60000); } } catch(e) { toast(e.message); } }
+async function uploadAttachments(taskId) { var files=document.getElementById('note-files').files; for (var i=0;i<files.length;i++) { if (files[i].size>1000000) { toast('Файл больше 1 МБ'); continue; } var text=await files[i].arrayBuffer(), bytes=new Uint8Array(text), bin=''; for(var j=0;j<bytes.length;j++) bin+=String.fromCharCode(bytes[j]); try { await api('/api/tasks/'+taskId+'/attachments',{method:'POST',body:JSON.stringify({filename:files[i].name,content_type:files[i].type,data:btoa(bin)})}); } catch(e) { toast(e.message); } } renderAttachments(taskId); }
+async function deleteAttachment(taskId,id) { try { await api('/api/attachments/'+id,{method:'DELETE'}); renderAttachments(taskId); } catch(e) { toast(e.message); } }
+function clearDrawing() { var c=document.getElementById('note-canvas'); if (c) c.getContext('2d').clearRect(0,0,c.width,c.height); }
+function closeNote() { var el=document.getElementById('note-modal'); if (el) el.remove(); }
+async function saveNote(id) { var c=document.getElementById('note-canvas'); try { await api('/api/tasks/' + id + '/note', {method:'PUT',body:JSON.stringify({note:document.getElementById('note-text').value,drawing:c.toDataURL('image/png')})}); toast('Заметка сохранена','success'); closeNote(); } catch(e) { toast(e.message); } }
+
+// ---- actions ----
+function setDeadlineMin() {
+  var dl = document.getElementById('task-deadline');
+  if (!dl) return;
+  var min = new Date(Date.now() + cfg.min_deadline_hours * 3600 * 1000);
+  // format as YYYY-MM-DDTHH:MM (local time — server normalizes to UTC)
+  var y = min.getFullYear();
+  var m = String(min.getMonth() + 1).padStart(2, '0');
+  var d = String(min.getDate()).padStart(2, '0');
+  var h = String(min.getHours()).padStart(2, '0');
+  var mi = String(min.getMinutes()).padStart(2, '0');
+  dl.min = y + '-' + m + '-' + d + 'T' + h + ':' + mi;
+}
+
+// ---- edit ----
+var editId = null;
+function startEdit(id) {
+  var item = document.getElementById('task-' + id);
+  var t = state.tasks.find(function(x){ return x.id === id; });
+  if (!item || !t) return;
+  if (editId) finishEdit(editId, false); // close previous, don't save
+  editId = id;
+  var dlVal = t.deadline ? new Date(t.deadline + 'Z') : null;
+  function fmt(dt) {
+    if (!dt) return '';
+    function p(n){ return String(n).padStart(2,'0'); }
+    return dt.getFullYear() + '-' + p(dt.getMonth()+1) + '-' + p(dt.getDate()) + 'T' + p(dt.getHours()) + ':' + p(dt.getMinutes());
+  }
+  var guest = !state.user;
+  item.dataset.origTitle = t.title;
+  item.dataset.origDesc = t.description || '';
+  item.dataset.origDeadline = t.deadline || '';
+  item.querySelector('.task-content').innerHTML =
+    '<div class="edit-form">' +
+      '<input id="edit-title-' + id + '" value="' + escAttr(t.title) + '" maxlength="200">' +
+      '<textarea id="edit-desc-' + id + '" rows="2" maxlength="2000">' + esc(t.description || '') + '</textarea>' +
+      (guest ? '' : '<input type="datetime-local" id="edit-deadline-' + id + '" value="' + fmt(dlVal) + '">') +
+      '<div class="edit-row">' +
+        '<button class="btn btn-primary" onclick="saveEdit(' + id + ')">Сохранить</button>' +
+        '<button class="btn btn-secondary" onclick="finishEdit(' + id + ',false)">Отмена</button>' +
+      '</div>' +
+    '</div>';
+  // re-apply min floor to editable deadline without clobbering the stored value
+  var edl = document.getElementById('edit-deadline-' + id);
+  if (edl) {
+    var min = new Date(Date.now() + cfg.min_deadline_hours * 3600 * 1000);
+    var mp = fmt(min);
+    edl.min = mp;
+    // if stored deadline is earlier than the floor, keep the floor so save re-validates sanely
+    if (dlVal && dlVal < min) edl.value = mp;
+  }
+}
+
+function finishEdit(id, save) {
+  if (editId !== id) return;
+  editId = null;
+  if (!save) { loadTasks(); return; } // cancel -> restore full task view from server
+}
+
+async function saveEdit(id) {
+  var t = state.tasks.find(function(x){ return x.id === id; });
+  if (!t) return;
+  var titleEl = document.getElementById('edit-title-' + id);
+  var descEl = document.getElementById('edit-desc-' + id);
+  var dlEl = document.getElementById('edit-deadline-' + id);
+  var title = titleEl ? titleEl.value.trim() : '';
+  if (!title) { toast('Название не может быть пустым'); return; }
+  var payload = { title: title };
+  if (descEl) payload.description = descEl.value;
+  // deadline: only include if user actually has/changed one AND not restoring to empty mid-edit
+  if (dlEl) {
+    var newDl = dlEl.value;
+    if (newDl) {
+      var chosen = new Date(newDl);
+      var floor = new Date(Date.now() + cfg.min_deadline_hours * 3600 * 1000);
+      if (chosen < floor) { toast('Дедлайн: минимум через ' + cfg.min_deadline_hours + ' часов от сейчас'); return; }
+      payload.deadline = new Date(newDl).toISOString();
+    } else if (t.deadline) {
+      payload.deadline = null; // user cleared the deadline
+    }
+  }
+  try {
+    await api('/api/tasks/' + id, { method:'PATCH', body:JSON.stringify(payload) });
+    toast('Сохранено', 'success');
+    editId = null;
+    await loadTasks();
+  } catch(e) { toast(e.message); }
+}
+
+async function addTask() {
+  var titleEl = $('#task-title'), title = titleEl ? titleEl.value.trim() : '';
+  if (!title) { toast('Введите название'); return; }
+  var descEl = $('#task-desc'), dlEl = $('#task-deadline');
+  var dlVal = dlEl ? dlEl.value : '';
+  if (dlVal) {
+    var chosen = new Date(dlVal);
+    var floor = new Date(Date.now() + cfg.min_deadline_hours * 3600 * 1000);
+    if (chosen < floor) { toast('Дедлайн: минимум через ' + cfg.min_deadline_hours + ' часов от сейчас'); return; }
+    dlVal = new Date(dlVal).toISOString(); // send UTC instant; server stores/compares UTC
+  }
+  try {
+    await api('/api/tasks', { method:'POST', body:JSON.stringify({title:title, description:(descEl?descEl.value:''), deadline:dlVal || null}) });
+    if (titleEl) titleEl.value = ''; if (descEl) descEl.value = ''; if (dlEl) dlEl.value = '';
+    await loadTasks();
+  } catch(e) { toast(e.message); }
+}
+
+async function toggleTask(id) {
+  var list = $('#task-list');
+  var before = {};
+  if (list) list.querySelectorAll('.task-item').forEach(function(el){ before[el.dataset.id] = el.getBoundingClientRect().top; });
+  try {
+    await api('/api/tasks/' + id + '/toggle', { method:'POST' });
+    await loadTasks();
+  } catch(e) { toast(e.message); return; }
+  // FLIP: animate each visible card from its old position to its new one
+  if (list) {
+    list.querySelectorAll('.task-item').forEach(function(el){
+      var old = before[el.dataset.id];
+      if (old === undefined) return;
+      var neu = el.getBoundingClientRect().top;
+      var d = old - neu;
+      if (d !== 0) {
+        el.style.transition = 'none';
+        el.style.animation = 'none';   // itemIn fight: kill entrance anim so transform is unclaimed
+        el.style.transform = 'translateY(' + d + 'px)';
+        void el.offsetHeight;          // force reflow so the transition actually starts
+        requestAnimationFrame(function(){
+          el.style.transition = 'transform 0.45s cubic-bezier(0.175,0.885,0.32,1.275)';
+          el.style.transform = '';
+        });
+      }
+    });
+  }
+}
+
+function deleteTask(id) {
+  var item = document.getElementById('task-' + id);
+  var doDel = async function(){ try { await api('/api/tasks/' + id, { method:'DELETE' }); await loadTasks(); } catch(e) { if (item) item.classList.remove('removing'); toast(e.message); } };
+  if (item) { item.classList.add('removing'); setTimeout(doDel, 260); } else doDel();
+}
+
+function setFilter(f) { state.filter = f; renderFilters(); loadTasks(); }
+
+// ---- notifications ----
+var notifyOpenId = null;
+
+async function toggleNotifyPopup(e, taskId) {
+  e.stopPropagation();
+  if (Notification.permission === 'default') Notification.requestPermission(); // ask on explicit user action
+  if (notifyOpenId === taskId) {
+    document.querySelectorAll('.notify-popup').forEach(function(p){ p.classList.remove('open'); });
+    notifyOpenId = null; return;
+  }
+  notifyOpenId = taskId;
+  document.querySelectorAll('.notify-popup').forEach(function(p){ p.classList.remove('open'); });
+  var popup = document.getElementById('notify-' + taskId); if (!popup) return;
+  try {
+    var data = await api('/api/notifications');
+    var taskNotifs = data.notifications.filter(function(n){ return n.task_id === taskId; });
+    popup.innerHTML =
+      (taskNotifs.length ? taskNotifs.map(function(n){ return '<div style="font-size:12px;padding:4px 0;display:flex;justify-content:space-between;align-items:center"><span>\u23F0 За ' + n.notify_before_hours + 'ч</span><button style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px" onclick="event.stopPropagation();removeNotify(' + n.id + ')">\u2715</button></div>'; }).join('') : '<div style="font-size:12px;color:var(--text2);padding:4px 0">Нет уведомлений</div>') +
+      '<hr style="border-color:var(--border);margin:6px 0">' +
+      '<select id="notify-hours-' + taskId + '" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:4px;margin-bottom:6px;font-size:13px;background:var(--surface);color:var(--text)">' +
+        '<option value="1">За 1 час</option><option value="3">За 3 часа</option><option value="6">За 6 часов</option><option value="12">За 12 часов</option><option value="24">За 24 часа</option><option value="48">За 2 дня</option><option value="72">За 3 дня</option><option value="168">За 7 дней</option>' +
+      '</select>' +
+      '<button onclick="event.stopPropagation();addNotify(' + taskId + ')">Добавить</button>';
+    popup.classList.add('open');
+    setTimeout(function(){
+      document.addEventListener('click', function closeNotify(e) {
+        if (!popup.contains(e.target) && !e.target.closest('.bell-btn')) {
+          popup.classList.remove('open'); notifyOpenId = null;
+          document.removeEventListener('click', closeNotify);
+        }
+      });
+    }, 50);
+  } catch(e) { toast(e.message); }
+}
+
+async function addNotify(taskId) {
+  var sel = document.getElementById('notify-hours-' + taskId); if (!sel) return;
+  try {
+    var res = await api('/api/notifications', { method:'POST', body:JSON.stringify({task_id:taskId, notify_before_hours:parseInt(sel.value)}) });
+    notifyOpenId = null;
+    document.querySelectorAll('.notify-popup').forEach(function(p){ p.classList.remove('open'); });
+    toast(res.created ? 'Уведомление добавлено' : 'Это уведомление уже настроено', res.created ? 'success' : 'info');
+  } catch(e) { toast(e.message); }
+}
+
+async function removeNotify(id) {
+  try {
+    await api('/api/notifications/' + id, { method:'DELETE' });
+    notifyOpenId = null;
+    document.querySelectorAll('.notify-popup').forEach(function(p){ p.classList.remove('open'); });
+    toast('Уведомление удалено', 'success');
+  } catch(e) { toast(e.message); }
+}
+
+// ---- browser notification poller ----
+var _notifyPoller = null;
+async function pollNotifications() {
+  try {
+    var res = await api('/api/due-notifications');
+    if (res.due && res.due.length) {
+      var delivered = [];
+      res.due.forEach(function(n){
+        var msg = n.status === 'overdue'
+          ? ('\u26A0\uFE0F \u00AB' + n.title + '\u00BB — дедлайн прошёл\u{2009}!')
+          : ('\u{1F514} \u00AB' + n.title + '\u00BB — менее ' + n.before_hours + ' ч');
+        if (Notification.permission === 'granted') {
+          new Notification('\u{1F514} Напоминание', { body: msg, icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">\u{1F514}</text></svg>' });
+        } else {
+          toast(msg, 'info');
+        }
+        if (n.id) delivered.push(n.id);
+      });
+      if (delivered.length) await api('/api/due-notifications/ack', {method:'POST', body:JSON.stringify({ids:delivered})});
+    }
+  } catch(e) {}
+}
+function startNotifyPoller() {
+  if (_notifyPoller) return;
+  pollNotifications();
+  _notifyPoller = setInterval(pollNotifications, 60000);
+}
+
+// ---- theme ----
+function toggleTheme() {
+  var newTheme = state.theme === 'light' ? 'dark' : 'light';
+  saveTheme(newTheme);
+  api('/api/theme', { method:'PUT', body:JSON.stringify({theme:newTheme}) }).catch(function(){});
+  if (state.currentPage === 'main') renderApp();
+  else if (state.currentPage === 'welcome') renderWelcome();
+  else if (state.currentPage === 'account') renderAccount();
+  else renderAuth(state.currentPage === 'register' ? 'register' : 'login');
+}
+
+// ---- account ----
+function renderAccount() {
+  state.currentPage = 'account';
+  $('#app').innerHTML =
+    '<div class="auth-page"><div class="auth-card">' +
+      '<h1>Аккаунт</h1><div class="error-msg" id="account-error"></div>' +
+      '<p class="sub">Telegram-уведомления</p><div id="telegram-link" class="auth-links"><button class="btn btn-secondary" onclick="telegramLink()">Подключить Telegram</button></div>' +
+      '<p class="sub" style="margin-top:24px">Смена пароля</p>' +
+      '<div class="form-group"><label>Текущий пароль</label><input type="password" id="current-pass"></div>' +
+      '<div class="form-group"><label>Новый пароль</label><input type="password" id="new-pass"></div>' +
+      '<button class="btn btn-primary" onclick="changePassword()">Сменить пароль</button>' +
+      '<p class="sub" style="margin-top:28px">Удаление необратимо: задачи и уведомления будут стёрты.</p>' +
+      '<div class="form-group"><label>Пароль для удаления</label><input type="password" id="delete-pass"></div>' +
+      '<button class="btn" style="background:var(--danger);color:#fff" onclick="deleteAccount()">Удалить аккаунт</button>' +
+      '<div class="auth-links"><span class="link" onclick="renderApp()">Назад</span></div>' +
+    '</div></div>';
+  telegramStatus();
+}
+async function telegramStatus() {
+  try {
+    var data = await api('/api/telegram-link');
+    var el = document.getElementById('telegram-link');
+    if (el && data.connected) el.innerHTML = '<span style="color:var(--success)">Telegram подключён</span>';
+  } catch(e) {}
+}
+async function telegramLink() {
+  try {
+    var data = await api('/api/telegram-link', {method:'POST'});
+    var el = document.getElementById('telegram-link');
+    if (el) {
+      var command = document.createElement('b');
+      command.textContent = '/start ' + data.code;
+      el.replaceChildren('Откройте @' + data.bot_username + ' и отправьте:', document.createElement('br'), command);
+    }
+  } catch(e) { showAccountError(e.message); }
+}
+async function changePassword() {
+  var current = document.getElementById('current-pass').value, next = document.getElementById('new-pass').value;
+  if (!current || !next) { showAccountError('Заполните оба поля'); return; }
+  try {
+    await api('/api/password', {method:'PUT', body:JSON.stringify({current_password:current, new_password:next})});
+    toast('Пароль сменён. Войдите заново.', 'success'); logout();
+  } catch(e) { showAccountError(e.message); }
+}
+async function deleteAccount() {
+  var password = document.getElementById('delete-pass').value;
+  if (!password) { showAccountError('Введите пароль для удаления'); return; }
+  if (!confirm('Удалить аккаунт, все задачи и уведомления безвозвратно?')) return;
+  try {
+    await api('/api/account', {method:'DELETE', body:JSON.stringify({password:password})});
+    toast('Аккаунт удалён', 'success'); logout();
+  } catch(e) { showAccountError(e.message); }
+}
+function showAccountError(msg) {
+  var el = document.getElementById('account-error'); if (el) { el.textContent = msg; el.style.display = 'block'; }
+}
+
+// ---- auth pages ----
+function renderAuth(view) {
+  var app = $('#app');
+  view = view || 'login';
+  state.currentPage = view;
+  var views = {
+    login: function(){
+      return '<div class="auth-page"><div class="auth-card">' +
+        '<h1>\u{1F510} Вход</h1><p class="sub">Войдите в свой аккаунт</p>' +
+        '<div class="error-msg" id="auth-error"></div>' +
+        '<div class="form-group"><label>Юзернейм</label><input id="auth-login"></div>' +
+        '<div class="form-group"><label>Пароль</label><input type="password" id="auth-pass" onkeydown="if(event.key===\'Enter\')doLogin()"><button class="eye-btn" onclick="toggleEye(event,\'auth-pass\')">\u{1F441}</button></div>' +
+        '<button class="btn btn-primary" onclick="doLogin()">Войти</button>' +
+        '<div class="auth-links"><span class="link" onclick="renderAuth(\'register\')">Создать аккаунт</span></div>' +
+        '<div class="auth-links" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><span class="link" style="color:var(--accent);font-weight:600" onclick="renderApp()">\u{1F464} Войти как гость</span></div>' +
+      '</div></div>';
+    },
+    register: function(){
+      return '<div class="auth-page"><div class="auth-card">' +
+        '<h1>\u{1F4DD} Регистрация</h1><p class="sub">Создайте новый аккаунт</p>' +
+        '<div class="error-msg" id="auth-error"></div>' +
+        '<div class="form-group"><label>Юзернейм</label><input id="reg-username" maxlength="31"></div>' +
+        '<div class="form-group"><label>Пароль (мин. 6 символов)</label><input type="password" id="reg-pass"><button class="eye-btn" onclick="toggleEye(event,\'reg-pass\')">\u{1F441}</button></div>' +
+        '<div class="form-group"><label>Повторите пароль</label><input type="password" id="reg-pass2"><button class="eye-btn" onclick="toggleEye(event,\'reg-pass2\')">\u{1F441}</button></div>' +
+        '<button class="btn btn-primary" onclick="doRegister()">Зарегистрироваться</button>' +
+        '<div class="auth-links"><span class="link" onclick="renderAuth(\'login\')">Уже есть аккаунт? Войти</span></div>' +
+        '<div class="auth-links" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"><span class="link" style="color:var(--accent);font-weight:600" onclick="renderApp()">\u{1F464} Войти как гость</span></div>' +
+      '</div></div>';
+    }
+  };
+  app.innerHTML = (views[view] || views.login)();
+}
+
+function toggleEye(e, inputId) {
+  e.stopPropagation();
+  var inp = document.getElementById(inputId);
+  if (!inp) return;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+async function doLogin() {
+  var elUser = document.getElementById('auth-login');
+  var elPass = document.getElementById('auth-pass');
+  var username = elUser ? elUser.value.trim() : '';
+  var pass = elPass ? elPass.value : '';
+  if (!username && !pass) { showAuthError('Введите юзернейм и пароль'); return; }
+  if (!username) { showAuthError('Введите юзернейм'); return; }
+  if (!pass) { showAuthError('Введите пароль'); return; }
+  try {
+    var data = await api('/api/login', { method:'POST', body:JSON.stringify({username:username.trim(), password:pass}) });
+    state.csrf=data.csrf_token; saveUser({username:data.username}); saveTheme(data.theme||'light');
+    renderApp();
+  } catch(e) { showAuthError(e.message); }
+}
+
+async function doRegister() {
+  var elUser = document.getElementById('reg-username');
+  var elPass = document.getElementById('reg-pass');
+  var elPass2 = document.getElementById('reg-pass2');
+  var username = elUser ? elUser.value.trim() : '';
+  var pass = elPass ? elPass.value : '';
+  var pass2 = elPass2 ? elPass2.value : '';
+  if (!username || !pass || !pass2) { showAuthError('Заполните все поля'); return; }
+  if (pass !== pass2) { showAuthError('Пароли не совпадают'); return; }
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{2,30}$/.test(username)) { showAuthError('Никнейм: только латиница и цифры, от 3 символов, начинается с буквы'); return; }
+  if (pass.length < 6) { showAuthError('Пароль: минимум 6 символов'); return; }
+  try {
+    var data = await api('/api/register', { method:'POST', body:JSON.stringify({username:username, password:pass}) });
+    state.csrf=data.csrf_token; saveUser({username:data.username}); saveTheme(data.theme||'light');
+    renderApp();
+  } catch(e) { showAuthError(e.message); }
+}
+
+function showAuthError(msg) {
+  var el = $('#auth-error'); if (el) { el.textContent = msg; el.style.display = 'block'; }
+}
+async function logout() {
+  if (state.user) { try { await api('/api/logout', {method:'POST'}); } catch(e) {} }
+  localStorage.removeItem('todo_user');
+  state.user = null; state.csrf = '';
+  if (!state.guestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(state.guestId)) {
+    localStorage.removeItem('todo_guest_id');
+    state.guestId = crypto.randomUUID(); localStorage.setItem('todo_guest_id', state.guestId);
+  }
+  state.filter = 'all';
+  if (_notifyPoller) { clearInterval(_notifyPoller); _notifyPoller = null; }
+  renderApp();
+}
+
+// ---- welcome ----
+function renderWelcome() {
+  state.currentPage = 'welcome';
+  var tm = state.theme==='light' ? '🌙 Тёмная тема' : '☀️ Светлая тема';
+  $('#app').innerHTML =
+    '<div class="auth-page"><div class="auth-card">' +
+      '<h1>📋 Todo</h1><p class="sub">Простой список задач</p>' +
+      '<button class="btn btn-primary" style="margin-bottom:10px" onclick="renderApp()">Продолжить как гость</button>' +
+      '<button class="btn" style="background:var(--surface2);color:var(--text);margin-bottom:8px" onclick="renderAuth(\'login\')">Войти</button>' +
+      '<div class="auth-links"><span class="link" onclick="renderAuth(\'register\')">Создать аккаунт</span></div>' +
+      '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);text-align:center">' +
+        '<button class="theme-btn" onclick="toggleTheme()" style="font-size:14px">' + tm + '</button>' +
+      '</div>' +
+    '</div></div>';
+}
+
+// ---- init ----
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && state.currentPage === 'main') {
+    if (document.activeElement && document.activeElement.id === 'task-title') addTask();
+  }
+});
+
+async function init() {
+  try { var session=await api('/api/session'); state.csrf=session.csrf_token; saveUser({username:session.username}); saveTheme(session.theme||state.theme); renderApp(); }
+  catch(e) { localStorage.removeItem('todo_user'); state.user=null; renderWelcome(); }
+}
+init();
+</script>
+</body>
+</html>
